@@ -1,0 +1,582 @@
+<html>
+<head>
+<title>finding_donors.ipynb</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<style type="text/css">
+.s0 { color: #bbbbbb;}
+.s1 { color: #d55fde;}
+.s2 { color: #d19a66;}
+.s3 { color: #5c6370;}
+.s4 { color: #89ca78;}
+.s5 { color: #2bbac5;}
+.ls0 { height: 1px; border-width: 0; color: #3b4048; background-color:#3b4048}
+.ln { color: #495162; font-weight: normal; font-style: normal; }
+</style>
+</head>
+<body bgcolor="#282c34">
+<table CELLSPACING=0 CELLPADDING=5 COLS=1 WIDTH="100%" BGCOLOR="#606060" >
+<tr><td><center>
+<font face="Arial, Helvetica" color="#000000">
+finding_donors.ipynb</font>
+</center></td></tr></table>
+<pre><a name="l1"><span class="ln">1    </span></a><span class="s0">#%% md 
+<a name="l2"><span class="ln">2    </span></a># Introduction to Machine Learning with PyTorch 
+<a name="l3"><span class="ln">3    </span></a>## Project: Finding Donors for *CharityML* <hr class="ls0"><a name="l4"><span class="ln">4    </span></a>#%% md 
+<a name="l5"><span class="ln">5    </span></a>Welcome to the first project of the Data Scientist Nanodegree! In this notebook, some template code has already been provided for you, and it will be your job to implement the additional functionality necessary to successfully complete this project. Sections that begin with **'Implementation'** in the header indicate that the following block of code will require additional functionality which you must provide. Instructions will be provided for each section and the specifics of the implementation are marked in the code block with a `TODO` statement. Please be sure to read the instructions carefully! 
+<a name="l6"><span class="ln">6    </span></a> 
+<a name="l7"><span class="ln">7    </span></a>In addition to implementing code, there will be questions that you must answer which relate to the project and your implementation. Each section where you will answer a question is preceded by a **'Question X'** header. Carefully read each question and provide thorough answers in the following text boxes that begin with **'Answer:'**. Your project submission will be evaluated based on your answers to each of the questions and the implementation you provide.   
+<a name="l8"><span class="ln">8    </span></a> 
+<a name="l9"><span class="ln">9    </span></a>&gt;**Note:** Please specify **WHICH VERSION OF PYTHON** you are using when submitting this notebook. Code and Markdown cells can be executed using the **Shift + Enter** keyboard shortcut. In addition, Markdown cells can be edited by typically double-clicking the cell to enter edit mode. <hr class="ls0"><a name="l10"><span class="ln">10   </span></a>#%% md 
+<a name="l11"><span class="ln">11   </span></a>## Getting Started 
+<a name="l12"><span class="ln">12   </span></a> 
+<a name="l13"><span class="ln">13   </span></a>In this project, you will employ several supervised algorithms of your choice to accurately model individuals' income using data collected from the 1994 U.S. Census. You will then choose the best candidate algorithm from preliminary results and further optimize this algorithm to best model the data. Your goal with this implementation is to construct a model that accurately predicts whether an individual makes more than $50,000. This sort of task can arise in a non-profit setting, where organizations survive on donations.  Understanding an individual's income can help a non-profit better understand how large of a donation to request, or whether or not they should reach out to begin with.  While it can be difficult to determine an individual's general income bracket directly from public sources, we can (as we will see) infer this value from other publically available features.  
+<a name="l14"><span class="ln">14   </span></a> 
+<a name="l15"><span class="ln">15   </span></a>The dataset for this project originates from the [UCI Machine Learning Repository](https://archive.ics.uci.edu/ml/datasets/Census+Income). The datset was donated by Ron Kohavi and Barry Becker, after being published in the article _&quot;Scaling Up the Accuracy of Naive-Bayes Classifiers: A Decision-Tree Hybrid&quot;_. You can find the article by Ron Kohavi [online](https://www.aaai.org/Papers/KDD/1996/KDD96-033.pdf). The data we investigate here consists of small changes to the original dataset, such as removing the `fnlwgt` feature and records with missing or ill-formatted entries. <hr class="ls0"><a name="l16"><span class="ln">16   </span></a>#%% 
+<a name="l17"><span class="ln">17   </span></a></span><span class="s1">import </span><span class="s0">sys</span>
+<a name="l18"><span class="ln">18   </span></a><span class="s0">print(sys.version.split()[</span><span class="s2">0</span><span class="s0">])</span>
+<a name="l19"><span class="ln">19   </span></a><span class="s3">#im using python 3.11.15</span><hr class="ls0"><a name="l20"><span class="ln">20   </span></a><span class="s0">#%% md 
+<a name="l21"><span class="ln">21   </span></a>---- 
+<a name="l22"><span class="ln">22   </span></a>## Exploring the Data 
+<a name="l23"><span class="ln">23   </span></a>Run the code cell below to load necessary Python libraries and load the census data. Note that the last column from this dataset, `income`, will be our target label (whether an individual makes more than, or at most, $50,000 annually). All other columns are features about each individual in the census database. <hr class="ls0"><a name="l24"><span class="ln">24   </span></a>#%% 
+<a name="l25"><span class="ln">25   </span></a></span><span class="s3"># Import libraries necessary for this project</span>
+<a name="l26"><span class="ln">26   </span></a><span class="s1">import </span><span class="s0">numpy </span><span class="s1">as </span><span class="s0">np</span>
+<a name="l27"><span class="ln">27   </span></a><span class="s1">import </span><span class="s0">pandas </span><span class="s1">as </span><span class="s0">pd</span>
+<a name="l28"><span class="ln">28   </span></a><span class="s1">from </span><span class="s0">time </span><span class="s1">import </span><span class="s0">time</span>
+<a name="l29"><span class="ln">29   </span></a><span class="s1">from </span><span class="s0">IPython.display </span><span class="s1">import </span><span class="s0">display </span><span class="s3"># Allows the use of display() for DataFrames</span>
+<a name="l30"><span class="ln">30   </span></a>
+<a name="l31"><span class="ln">31   </span></a><span class="s3"># Import supplementary visualization code visuals.py</span>
+<a name="l32"><span class="ln">32   </span></a><span class="s1">import </span><span class="s0">visuals </span><span class="s1">as </span><span class="s0">vs</span>
+<a name="l33"><span class="ln">33   </span></a>
+<a name="l34"><span class="ln">34   </span></a><span class="s3"># Pretty display for notebooks</span>
+<a name="l35"><span class="ln">35   </span></a><span class="s0">%matplotlib inline</span>
+<a name="l36"><span class="ln">36   </span></a>
+<a name="l37"><span class="ln">37   </span></a><span class="s3"># Load the Census dataset</span>
+<a name="l38"><span class="ln">38   </span></a><span class="s0">data = pd.read_csv(</span><span class="s4">&quot;census.csv&quot;</span><span class="s0">)</span>
+<a name="l39"><span class="ln">39   </span></a>
+<a name="l40"><span class="ln">40   </span></a><span class="s3"># Success - Display the first record</span>
+<a name="l41"><span class="ln">41   </span></a><span class="s0">display(data.head(n=</span><span class="s2">1</span><span class="s0">))</span>
+<a name="l42"><span class="ln">42   </span></a><hr class="ls0"><a name="l43"><span class="ln">43   </span></a><span class="s0">#%% md 
+<a name="l44"><span class="ln">44   </span></a>### Implementation: Data Exploration 
+<a name="l45"><span class="ln">45   </span></a>A cursory investigation of the dataset will determine how many individuals fit into either group, and will tell us about the percentage of these individuals making more than \$50,000. In the code cell below, you will need to compute the following: 
+<a name="l46"><span class="ln">46   </span></a>- The total number of records, `n_records` 
+<a name="l47"><span class="ln">47   </span></a>- The number of individuals making more than \$50,000 annually, `n_greater_50k`. 
+<a name="l48"><span class="ln">48   </span></a>- The number of individuals making at most \$50,000 annually, `n_at_most_50k`. 
+<a name="l49"><span class="ln">49   </span></a>- The percentage of individuals making more than \$50,000 annually, `greater_percent`. 
+<a name="l50"><span class="ln">50   </span></a> 
+<a name="l51"><span class="ln">51   </span></a>**HINT:** You may need to look at the table above to understand how the `income` entries are formatted.  <hr class="ls0"><a name="l52"><span class="ln">52   </span></a>#%% 
+<a name="l53"><span class="ln">53   </span></a></span><span class="s3"># TODO: Total number of records</span>
+<a name="l54"><span class="ln">54   </span></a><span class="s0">n_records = len(data)</span>
+<a name="l55"><span class="ln">55   </span></a>
+<a name="l56"><span class="ln">56   </span></a><span class="s3"># TODO: Number of records where individual's income is more than $50,000</span>
+<a name="l57"><span class="ln">57   </span></a><span class="s0">n_greater_50k = (data[</span><span class="s4">'income'</span><span class="s0">] == </span><span class="s4">'&gt;50K'</span><span class="s0">).sum()</span>
+<a name="l58"><span class="ln">58   </span></a>
+<a name="l59"><span class="ln">59   </span></a><span class="s3"># TODO: Number of records where individual's income is at most $50,000</span>
+<a name="l60"><span class="ln">60   </span></a><span class="s0">n_at_most_50k = (data[</span><span class="s4">'income'</span><span class="s0">] == </span><span class="s4">'&lt;=50K'</span><span class="s0">).sum()</span>
+<a name="l61"><span class="ln">61   </span></a><span class="s3"># TODO: Percentage of individuals whose income is more than $50,000</span>
+<a name="l62"><span class="ln">62   </span></a><span class="s0">greater_percent = round((n_greater_50k/n_records)*</span><span class="s2">100</span><span class="s0">,</span><span class="s2">2</span><span class="s0">)</span>
+<a name="l63"><span class="ln">63   </span></a>
+<a name="l64"><span class="ln">64   </span></a><span class="s3"># Print the results</span>
+<a name="l65"><span class="ln">65   </span></a><span class="s0">print(</span><span class="s4">&quot;Total number of records: {}&quot;</span><span class="s0">.format(n_records))</span>
+<a name="l66"><span class="ln">66   </span></a><span class="s0">print(</span><span class="s4">&quot;Individuals making more than $50,000: {}&quot;</span><span class="s0">.format(n_greater_50k))</span>
+<a name="l67"><span class="ln">67   </span></a><span class="s0">print(</span><span class="s4">&quot;Individuals making at most $50,000: {}&quot;</span><span class="s0">.format(n_at_most_50k))</span>
+<a name="l68"><span class="ln">68   </span></a><span class="s0">print(</span><span class="s4">&quot;Percentage of individuals making more than $50,000: {}%&quot;</span><span class="s0">.format(greater_percent))</span><hr class="ls0"><a name="l69"><span class="ln">69   </span></a><span class="s0">#%% md 
+<a name="l70"><span class="ln">70   </span></a>**Featureset Exploration** 
+<a name="l71"><span class="ln">71   </span></a> 
+<a name="l72"><span class="ln">72   </span></a>* **age**: continuous.  
+<a name="l73"><span class="ln">73   </span></a>* **workclass**: Private, Self-emp-not-inc, Self-emp-inc, Federal-gov, Local-gov, State-gov, Without-pay, Never-worked.  
+<a name="l74"><span class="ln">74   </span></a>* **education**: Bachelors, Some-college, 11th, HS-grad, Prof-school, Assoc-acdm, Assoc-voc, 9th, 7th-8th, 12th, Masters, 1st-4th, 10th, Doctorate, 5th-6th, Preschool.  
+<a name="l75"><span class="ln">75   </span></a>* **education-num**: continuous.  
+<a name="l76"><span class="ln">76   </span></a>* **marital-status**: Married-civ-spouse, Divorced, Never-married, Separated, Widowed, Married-spouse-absent, Married-AF-spouse.  
+<a name="l77"><span class="ln">77   </span></a>* **occupation**: Tech-support, Craft-repair, Other-service, Sales, Exec-managerial, Prof-specialty, Handlers-cleaners, Machine-op-inspct, Adm-clerical, Farming-fishing, Transport-moving, Priv-house-serv, Protective-serv, Armed-Forces.  
+<a name="l78"><span class="ln">78   </span></a>* **relationship**: Wife, Own-child, Husband, Not-in-family, Other-relative, Unmarried.  
+<a name="l79"><span class="ln">79   </span></a>* **race**: Black, White, Asian-Pac-Islander, Amer-Indian-Eskimo, Other.  
+<a name="l80"><span class="ln">80   </span></a>* **sex**: Female, Male.  
+<a name="l81"><span class="ln">81   </span></a>* **capital-gain**: continuous.  
+<a name="l82"><span class="ln">82   </span></a>* **capital-loss**: continuous.  
+<a name="l83"><span class="ln">83   </span></a>* **hours-per-week**: continuous.  
+<a name="l84"><span class="ln">84   </span></a>* **native-country**: United-States, Cambodia, England, Puerto-Rico, Canada, Germany, Outlying-US(Guam-USVI-etc), India, Japan, Greece, South, China, Cuba, Iran, Honduras, Philippines, Italy, Poland, Jamaica, Vietnam, Mexico, Portugal, Ireland, France, Dominican-Republic, Laos, Ecuador, Taiwan, Haiti, Columbia, Hungary, Guatemala, Nicaragua, Scotland, Thailand, Yugoslavia, El-Salvador, Trinadad&amp;Tobago, Peru, Hong, Holand-Netherlands. <hr class="ls0"><a name="l85"><span class="ln">85   </span></a>#%% md 
+<a name="l86"><span class="ln">86   </span></a>---- 
+<a name="l87"><span class="ln">87   </span></a>## Preparing the Data 
+<a name="l88"><span class="ln">88   </span></a>Before data can be used as input for machine learning algorithms, it often must be cleaned, formatted, and restructured — this is typically known as **preprocessing**. Fortunately, for this dataset, there are no invalid or missing entries we must deal with, however, there are some qualities about certain features that must be adjusted. This preprocessing can help tremendously with the outcome and predictive power of nearly all learning algorithms. <hr class="ls0"><a name="l89"><span class="ln">89   </span></a>#%% md 
+<a name="l90"><span class="ln">90   </span></a>### Transforming Skewed Continuous Features 
+<a name="l91"><span class="ln">91   </span></a>A dataset may sometimes contain at least one feature whose values tend to lie near a single number, but will also have a non-trivial number of vastly larger or smaller values than that single number.  Algorithms can be sensitive to such distributions of values and can underperform if the range is not properly normalized. With the census dataset two features fit this description: `capital-gain` and `capital-loss`.  
+<a name="l92"><span class="ln">92   </span></a> 
+<a name="l93"><span class="ln">93   </span></a>Run the code cell below to plot a histogram of these two features. Note the range of the values present and how they are distributed. <hr class="ls0"><a name="l94"><span class="ln">94   </span></a>#%% 
+<a name="l95"><span class="ln">95   </span></a></span><span class="s3"># Split the data into features and target label</span>
+<a name="l96"><span class="ln">96   </span></a><span class="s0">income_raw = data[</span><span class="s4">'income'</span><span class="s0">]</span>
+<a name="l97"><span class="ln">97   </span></a><span class="s0">features_raw = data.drop(</span><span class="s4">'income'</span><span class="s0">, axis = </span><span class="s2">1</span><span class="s0">)</span>
+<a name="l98"><span class="ln">98   </span></a>
+<a name="l99"><span class="ln">99   </span></a><span class="s3"># Visualize skewed continuous features of original data</span>
+<a name="l100"><span class="ln">100  </span></a><span class="s0">vs.distribution(data)</span><hr class="ls0"><a name="l101"><span class="ln">101  </span></a><span class="s0">#%% md 
+<a name="l102"><span class="ln">102  </span></a>For highly-skewed feature distributions such as `capital-gain` and `capital-loss`, it is common practice to apply a [logarithmic transformation](https://en.wikipedia.org/wiki/Data_transformation_(statistics)) on the data so that the very large and very small values do not negatively affect the performance of a learning algorithm. Using a logarithmic transformation significantly reduces the range of values caused by outliers. Care must be taken when applying this transformation however: The logarithm of 0 is undefined, so we must translate the values by a small amount above 0 to apply the the logarithm successfully. 
+<a name="l103"><span class="ln">103  </span></a> 
+<a name="l104"><span class="ln">104  </span></a>Run the code cell below to perform a transformation on the data and visualize the results. Again, note the range of values and how they are distributed.  <hr class="ls0"><a name="l105"><span class="ln">105  </span></a>#%% 
+<a name="l106"><span class="ln">106  </span></a></span><span class="s3"># Log-transform the skewed features</span>
+<a name="l107"><span class="ln">107  </span></a><span class="s0">skewed = [</span><span class="s4">'capital-gain'</span><span class="s0">, </span><span class="s4">'capital-loss'</span><span class="s0">]</span>
+<a name="l108"><span class="ln">108  </span></a><span class="s0">features_log_transformed = pd.DataFrame(data = features_raw)</span>
+<a name="l109"><span class="ln">109  </span></a><span class="s0">features_log_transformed[skewed] = features_raw[skewed].apply(</span><span class="s1">lambda </span><span class="s0">x: np.log(x + </span><span class="s2">1</span><span class="s0">))</span>
+<a name="l110"><span class="ln">110  </span></a>
+<a name="l111"><span class="ln">111  </span></a><span class="s3"># Visualize the new log distributions</span>
+<a name="l112"><span class="ln">112  </span></a><span class="s0">vs.distribution(features_log_transformed, transformed = </span><span class="s1">True</span><span class="s0">)</span><hr class="ls0"><a name="l113"><span class="ln">113  </span></a><span class="s0">#%% md 
+<a name="l114"><span class="ln">114  </span></a>### Normalizing Numerical Features 
+<a name="l115"><span class="ln">115  </span></a>In addition to performing transformations on features that are highly skewed, it is often good practice to perform some type of scaling on numerical features. Applying a scaling to the data does not change the shape of each feature's distribution (such as `capital-gain` or `capital-loss` above); however, normalization ensures that each feature is treated equally when applying supervised learners. Note that once scaling is applied, observing the data in its raw form will no longer have the same original meaning, as exampled below. 
+<a name="l116"><span class="ln">116  </span></a> 
+<a name="l117"><span class="ln">117  </span></a>Run the code cell below to normalize each numerical feature. We will use [`sklearn.preprocessing.MinMaxScaler`](http://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.MinMaxScaler.html) for this. <hr class="ls0"><a name="l118"><span class="ln">118  </span></a>#%% 
+<a name="l119"><span class="ln">119  </span></a></span><span class="s3"># Import sklearn.preprocessing.StandardScaler</span>
+<a name="l120"><span class="ln">120  </span></a><span class="s1">from </span><span class="s0">sklearn.preprocessing </span><span class="s1">import </span><span class="s0">MinMaxScaler</span>
+<a name="l121"><span class="ln">121  </span></a>
+<a name="l122"><span class="ln">122  </span></a><span class="s3"># Initialize a scaler, then apply it to the features</span>
+<a name="l123"><span class="ln">123  </span></a><span class="s0">scaler = MinMaxScaler() </span><span class="s3"># default=(0, 1)</span>
+<a name="l124"><span class="ln">124  </span></a><span class="s0">numerical = [</span><span class="s4">'age'</span><span class="s0">, </span><span class="s4">'education-num'</span><span class="s0">, </span><span class="s4">'capital-gain'</span><span class="s0">, </span><span class="s4">'capital-loss'</span><span class="s0">, </span><span class="s4">'hours-per-week'</span><span class="s0">]</span>
+<a name="l125"><span class="ln">125  </span></a>
+<a name="l126"><span class="ln">126  </span></a><span class="s0">features_log_minmax_transform = pd.DataFrame(data = features_log_transformed)</span>
+<a name="l127"><span class="ln">127  </span></a><span class="s0">features_log_minmax_transform[numerical] = scaler.fit_transform(features_log_transformed[numerical])</span>
+<a name="l128"><span class="ln">128  </span></a>
+<a name="l129"><span class="ln">129  </span></a><span class="s3"># Show an example of a record with scaling applied</span>
+<a name="l130"><span class="ln">130  </span></a><span class="s0">display(features_log_minmax_transform.head(n = </span><span class="s2">5</span><span class="s0">))</span><hr class="ls0"><a name="l131"><span class="ln">131  </span></a><span class="s0">#%% md 
+<a name="l132"><span class="ln">132  </span></a>### Implementation: Data Preprocessing 
+<a name="l133"><span class="ln">133  </span></a> 
+<a name="l134"><span class="ln">134  </span></a>From the table in **Exploring the Data** above, we can see there are several features for each record that are non-numeric. Typically, learning algorithms expect input to be numeric, which requires that non-numeric features (called *categorical variables*) be converted. One popular way to convert categorical variables is by using the **one-hot encoding** scheme. One-hot encoding creates a _&quot;dummy&quot;_ variable for each possible category of each non-numeric feature. For example, assume `someFeature` has three possible entries: `A`, `B`, or `C`: 
+<a name="l135"><span class="ln">135  </span></a> 
+<a name="l136"><span class="ln">136  </span></a>|   | someFeature |                     
+<a name="l137"><span class="ln">137  </span></a>| :-: | :-: |                             
+<a name="l138"><span class="ln">138  </span></a>| 0 |  B  |   
+<a name="l139"><span class="ln">139  </span></a>| 1 |  C  | 
+<a name="l140"><span class="ln">140  </span></a>| 2 |  A  |   
+<a name="l141"><span class="ln">141  </span></a> 
+<a name="l142"><span class="ln">142  </span></a>We then encode this feature into `someFeature_A`, `someFeature_B` and `someFeature_C`: 
+<a name="l143"><span class="ln">143  </span></a> 
+<a name="l144"><span class="ln">144  </span></a>|| someFeature_A | someFeature_B | someFeature_C | 
+<a name="l145"><span class="ln">145  </span></a>| :-: | :-: | :-: | :-: | 
+<a name="l146"><span class="ln">146  </span></a>|0| 0 | 1 | 0 | 
+<a name="l147"><span class="ln">147  </span></a>|1| 0 | 0 | 1 | 
+<a name="l148"><span class="ln">148  </span></a>|2| 1 | 0 | 0 | 
+<a name="l149"><span class="ln">149  </span></a> 
+<a name="l150"><span class="ln">150  </span></a>Additionally, as with the non-numeric features, we need to convert the non-numeric target label, `income` to numerical values for the learning algorithm to work. Since there are only two possible categories for this label (&quot;&lt;=50K&quot; and &quot;&gt;50K&quot;), we can avoid using one-hot encoding and simply encode these two categories as 0 and 1, respectively. In code cell below, you will need to implement the following: 
+<a name="l151"><span class="ln">151  </span></a> - Use [`pandas.get_dummies()`](http://pandas.pydata.org/pandas-docs/stable/generated/pandas.get_dummies.html?highlight=get_dummies#pandas.get_dummies) to perform one-hot encoding on the `features_log_minmax_transform` data. 
+<a name="l152"><span class="ln">152  </span></a> - Convert the target label `income_raw` to numerical entries. 
+<a name="l153"><span class="ln">153  </span></a>   - Set records with &quot;&lt;=50K&quot; to 0 and records with &quot;&gt;50K&quot; to 1. <hr class="ls0"><a name="l154"><span class="ln">154  </span></a>#%% 
+<a name="l155"><span class="ln">155  </span></a></span><span class="s3"># TODO: One-hot encode the 'features_log_minmax_transform' data using pandas.get_dummies()</span>
+<a name="l156"><span class="ln">156  </span></a><span class="s0">features_final = pd.get_dummies(features_log_minmax_transform)</span>
+<a name="l157"><span class="ln">157  </span></a>
+<a name="l158"><span class="ln">158  </span></a><span class="s3"># TODO: Encode the 'income_raw' data to numerical values</span>
+<a name="l159"><span class="ln">159  </span></a><span class="s0">income = income_raw.map({</span><span class="s4">'&lt;=50K'</span><span class="s0">: </span><span class="s2">0</span><span class="s0">, </span><span class="s4">'&gt;50K'</span><span class="s0">: </span><span class="s2">1</span><span class="s0">})</span>
+<a name="l160"><span class="ln">160  </span></a>
+<a name="l161"><span class="ln">161  </span></a><span class="s3"># Print the number of features after one-hot encoding</span>
+<a name="l162"><span class="ln">162  </span></a><span class="s0">encoded = list(features_final.columns)</span>
+<a name="l163"><span class="ln">163  </span></a><span class="s0">print(</span><span class="s4">&quot;{} total features after one-hot encoding.&quot;</span><span class="s0">.format(len(encoded)))</span>
+<a name="l164"><span class="ln">164  </span></a>
+<a name="l165"><span class="ln">165  </span></a><span class="s3"># Uncomment the following line to see the encoded feature names</span>
+<a name="l166"><span class="ln">166  </span></a><span class="s3"># print(encoded)</span><hr class="ls0"><a name="l167"><span class="ln">167  </span></a><span class="s0">#%% md 
+<a name="l168"><span class="ln">168  </span></a>### Shuffle and Split Data 
+<a name="l169"><span class="ln">169  </span></a>Now all _categorical variables_ have been converted into numerical features, and all numerical features have been normalized. As always, we will now split the data (both features and their labels) into training and test sets. 80% of the data will be used for training and 20% for testing. 
+<a name="l170"><span class="ln">170  </span></a> 
+<a name="l171"><span class="ln">171  </span></a>Run the code cell below to perform this split. <hr class="ls0"><a name="l172"><span class="ln">172  </span></a>#%% 
+<a name="l173"><span class="ln">173  </span></a></span><span class="s3"># Import train_test_split</span>
+<a name="l174"><span class="ln">174  </span></a><span class="s1">from </span><span class="s0">sklearn.model_selection </span><span class="s1">import </span><span class="s0">train_test_split</span>
+<a name="l175"><span class="ln">175  </span></a>
+<a name="l176"><span class="ln">176  </span></a><span class="s3"># Split the 'features' and 'income' data into training and testing sets</span>
+<a name="l177"><span class="ln">177  </span></a><span class="s0">X_train, X_test, y_train, y_test = train_test_split(features_final, </span>
+<a name="l178"><span class="ln">178  </span></a>                                                    <span class="s0">income, </span>
+<a name="l179"><span class="ln">179  </span></a>                                                    <span class="s0">test_size = </span><span class="s2">0.2</span><span class="s0">, </span>
+<a name="l180"><span class="ln">180  </span></a>                                                    <span class="s0">random_state = </span><span class="s2">0</span><span class="s0">)</span>
+<a name="l181"><span class="ln">181  </span></a>
+<a name="l182"><span class="ln">182  </span></a><span class="s3"># Show the results of the split</span>
+<a name="l183"><span class="ln">183  </span></a><span class="s0">print(</span><span class="s4">&quot;Training set has {} samples.&quot;</span><span class="s0">.format(X_train.shape[</span><span class="s2">0</span><span class="s0">]))</span>
+<a name="l184"><span class="ln">184  </span></a><span class="s0">print(</span><span class="s4">&quot;Testing set has {} samples.&quot;</span><span class="s0">.format(X_test.shape[</span><span class="s2">0</span><span class="s0">]))</span><hr class="ls0"><a name="l185"><span class="ln">185  </span></a><span class="s0">#%% md 
+<a name="l186"><span class="ln">186  </span></a>---- 
+<a name="l187"><span class="ln">187  </span></a>## Evaluating Model Performance 
+<a name="l188"><span class="ln">188  </span></a>In this section, we will investigate four different algorithms, and determine which is best at modeling the data. Three of these algorithms will be supervised learners of your choice, and the fourth algorithm is known as a *naive predictor*. <hr class="ls0"><a name="l189"><span class="ln">189  </span></a>#%% md 
+<a name="l190"><span class="ln">190  </span></a>### Metrics and the Naive Predictor 
+<a name="l191"><span class="ln">191  </span></a> 
+<a name="l192"><span class="ln">192  </span></a>*CharityML*, equipped with their research, knows individuals that make more than \$50,000 are most likely to donate to their charity. Because of this, *CharityML* is particularly interested in predicting who makes more than \$50,000 accurately. It would seem that using **accuracy** as a metric for evaluating a particular model's performace would be appropriate. Additionally, identifying someone that *does not* make more than \$50,000 as someone who does would be detrimental to *CharityML*, since they are looking to find individuals willing to donate. Therefore, a model's ability to precisely predict those that make more than \$50,000 is *more important* than the model's ability to **recall** those individuals. We can use **F-beta score** as a metric that considers both precision and recall: 
+<a name="l193"><span class="ln">193  </span></a> 
+<a name="l194"><span class="ln">194  </span></a>$$ F_{\beta} = (1 + \beta^2) \cdot \frac{\text{precision} \cdot \text{recall}}{\left( \beta^2 \cdot \text{precision} \right) + \text{recall}} $$ 
+<a name="l195"><span class="ln">195  </span></a> 
+<a name="l196"><span class="ln">196  </span></a>In particular, when $\beta = 0.5$, more emphasis is placed on precision. This is called the $F_{0.5}$ score (or F-score for simplicity). 
+<a name="l197"><span class="ln">197  </span></a> 
+<a name="l198"><span class="ln">198  </span></a>Looking at the distribution of classes (those who make at most \\$50,000, and those who make more), it's clear most individuals do not make more than \$50,000. This can greatly affect **accuracy**, since we could simply say *&quot;this person does not make more than \$50,000&quot;* and generally be right, without ever looking at the data! Making such a statement would be called **naive**, since we have not considered any information to substantiate the claim. It is always important to consider the *naive prediction* for your data, to help establish a benchmark for whether a model is performing well. That been said, using that prediction would be pointless: If we predicted all people made less than \$50,000, *CharityML* would identify no one as donors.  
+<a name="l199"><span class="ln">199  </span></a> 
+<a name="l200"><span class="ln">200  </span></a> 
+<a name="l201"><span class="ln">201  </span></a>#### Note: Recap of accuracy, precision, recall 
+<a name="l202"><span class="ln">202  </span></a> 
+<a name="l203"><span class="ln">203  </span></a>**Accuracy** measures how often the classifier makes the correct prediction. It’s the ratio of the number of correct predictions to the total number of predictions (the number of test data points). 
+<a name="l204"><span class="ln">204  </span></a> 
+<a name="l205"><span class="ln">205  </span></a>**Precision** tells us what proportion of messages we classified as spam, actually were spam. 
+<a name="l206"><span class="ln">206  </span></a>It is a ratio of true positives (words classified as spam, and which are actually spam) to all positives (all words classified as spam, irrespective of whether that was the correct classificatio), in other words it is the ratio of 
+<a name="l207"><span class="ln">207  </span></a> 
+<a name="l208"><span class="ln">208  </span></a>$$\text{Precision} = \frac{\text{True Positives}} {\text{True Positives} + \text{False Positives}}$$ 
+<a name="l209"><span class="ln">209  </span></a> 
+<a name="l210"><span class="ln">210  </span></a>**Recall (sensitivity)** tells us what proportion of messages that actually were spam were classified by us as spam. 
+<a name="l211"><span class="ln">211  </span></a>It is a ratio of true positives (words classified as spam, and which are actually spam) to all the words that were actually spam, in other words it is the ratio of 
+<a name="l212"><span class="ln">212  </span></a> 
+<a name="l213"><span class="ln">213  </span></a>$$\text{Recall} = \frac{\text{True Positives}} {\text{True Positives} + \text{False Negatives}}$$ 
+<a name="l214"><span class="ln">214  </span></a> 
+<a name="l215"><span class="ln">215  </span></a>For classification problems that are skewed in their classification distributions, like in our case, for example, if we had 100 text messages and only 2 were spam and the remaining 98 weren't, accuracy is not a very good metric. We could classify 90 messages as not spam (including the 2 that were spam, but we classify them as not spam, hence they would be false negatives) and 10 as spam (all 10 false positives) and still get a reasonably good accuracy score. For such cases, precision and recall come in very handy. These two metrics can be combined to get the F1 score and the weighted average (harmonic mean) of the precision and recall scores. This score can range from 0 to 1, with 1 being the best possible F1 score(we take the harmonic mean when dealing with ratios). <hr class="ls0"><a name="l216"><span class="ln">216  </span></a>#%% md 
+<a name="l217"><span class="ln">217  </span></a>### Question 1 - Naive Predictor Performace 
+<a name="l218"><span class="ln">218  </span></a>* If we chose a model that always predicted an individual made more than $50,000, what would  that model's accuracy and F-score be on this dataset? You must use the code cell below and assign your results to `accuracy` and `fscore` to be used later. 
+<a name="l219"><span class="ln">219  </span></a> 
+<a name="l220"><span class="ln">220  </span></a>**Please note** that the the purpose of generating a naive predictor is simply to show what a base model without any intelligence would look like. In the real world, ideally your base model would be either the results of a previous model or could be based on a research paper upon which you are looking to improve. When there is no benchmark model set, getting a result better than random choice is a place you could start from. 
+<a name="l221"><span class="ln">221  </span></a> 
+<a name="l222"><span class="ln">222  </span></a>**HINT:**  
+<a name="l223"><span class="ln">223  </span></a> 
+<a name="l224"><span class="ln">224  </span></a>* When we have a model that always predicts 1 (i.e., the individual makes more than 50k) then our model will have no True Negatives (TN) or False Negatives (FN) as we are not making any negative (0 value) predictions. Therefore our Accuracy in this case becomes the same as our Precision (True Positives / (True Positives + False Positives)) as every prediction that we have made with value 1 that should have 0 becomes a False Positive; therefore our denominator in this case is the total number of records we have in total.  
+<a name="l225"><span class="ln">225  </span></a>* Our Recall score (True Positives / (True Positives + False Negatives)) in this setting becomes 1 as we have no False Negatives. <hr class="ls0"><a name="l226"><span class="ln">226  </span></a>#%% md 
+<a name="l227"><span class="ln">227  </span></a>**Answer** 
+<a name="l228"><span class="ln">228  </span></a>- Because of majority of individuals in the dataset make at most 50,000 dollars, a naive model that always predicts someone makes more than 50,000 dollars will not predict any negative class which means FN=TN=0, which makes recall=1 and accuracy = precision. By that we get our model accuracy score:0.24 and F-score: 0.29 <hr class="ls0"><a name="l229"><span class="ln">229  </span></a>#%% 
+<a name="l230"><span class="ln">230  </span></a>TP = np.sum(income) </span><span class="s3"># Counting the ones as this is the naive case. Note that 'income' is the 'income_raw' data encoded to numerical values done in the data preprocessing step.</span>
+<a name="l231"><span class="ln">231  </span></a><span class="s0">FP = income.count() - TP </span><span class="s3"># Specific to the naive case</span>
+<a name="l232"><span class="ln">232  </span></a>
+<a name="l233"><span class="ln">233  </span></a><span class="s0">TN = </span><span class="s2">0 </span><span class="s3"># No predicted negatives in the naive case</span>
+<a name="l234"><span class="ln">234  </span></a><span class="s0">FN = </span><span class="s2">0 </span><span class="s3"># No predicted negatives in the naive case</span>
+<a name="l235"><span class="ln">235  </span></a>
+<a name="l236"><span class="ln">236  </span></a><span class="s3"># TODO: Calculate accuracy, precision and recall</span>
+<a name="l237"><span class="ln">237  </span></a><span class="s0">accuracy = TP/(TP+FP+TN+FN)</span>
+<a name="l238"><span class="ln">238  </span></a><span class="s0">recall = TP/(TP+FN)</span>
+<a name="l239"><span class="ln">239  </span></a><span class="s0">precision = TP/(TP+FP)</span>
+<a name="l240"><span class="ln">240  </span></a>
+<a name="l241"><span class="ln">241  </span></a><span class="s3"># TODO: Calculate F-score using the formula above for beta = 0.5 and correct values for precision and recall.</span>
+<a name="l242"><span class="ln">242  </span></a><span class="s0">beta=</span><span class="s2">0.5</span>
+<a name="l243"><span class="ln">243  </span></a><span class="s0">fscore = ((</span><span class="s2">1</span><span class="s0">+beta**</span><span class="s2">2</span><span class="s0">)*precision*recall)/((beta**</span><span class="s2">2</span><span class="s0">)*precision+recall)</span>
+<a name="l244"><span class="ln">244  </span></a>
+<a name="l245"><span class="ln">245  </span></a><span class="s3"># Print the results </span>
+<a name="l246"><span class="ln">246  </span></a><span class="s0">print(</span><span class="s4">&quot;Naive Predictor: [Accuracy score: {:.4f}, F-score: {:.4f}]&quot;</span><span class="s0">.format(accuracy, fscore))</span><hr class="ls0"><a name="l247"><span class="ln">247  </span></a><span class="s0">#%% md 
+<a name="l248"><span class="ln">248  </span></a>###  Supervised Learning Models 
+<a name="l249"><span class="ln">249  </span></a>**The following are some of the supervised learning models that are currently available in** [scikit-learn](http://scikit-learn.org/stable/supervised_learning.html) **that you may choose from:** 
+<a name="l250"><span class="ln">250  </span></a>- Gaussian Naive Bayes (GaussianNB) 
+<a name="l251"><span class="ln">251  </span></a>- Decision Trees 
+<a name="l252"><span class="ln">252  </span></a>- Ensemble Methods (Bagging, AdaBoost, Random Forest, Gradient Boosting) 
+<a name="l253"><span class="ln">253  </span></a>- K-Nearest Neighbors (KNeighbors) 
+<a name="l254"><span class="ln">254  </span></a>- Stochastic Gradient Descent Classifier (SGDC) 
+<a name="l255"><span class="ln">255  </span></a>- Support Vector Machines (SVM) 
+<a name="l256"><span class="ln">256  </span></a>- Logistic Regression <hr class="ls0"><a name="l257"><span class="ln">257  </span></a>#%% md 
+<a name="l258"><span class="ln">258  </span></a>### Question 2 - Model Application 
+<a name="l259"><span class="ln">259  </span></a>List three of the supervised learning models above that are appropriate for this problem that you will test on the census data. For each model chosen 
+<a name="l260"><span class="ln">260  </span></a> 
+<a name="l261"><span class="ln">261  </span></a>- Describe one real-world application in industry where the model can be applied.  
+<a name="l262"><span class="ln">262  </span></a>- What are the strengths of the model; when does it perform well? 
+<a name="l263"><span class="ln">263  </span></a>- What are the weaknesses of the model; when does it perform poorly? 
+<a name="l264"><span class="ln">264  </span></a>- What makes this model a good candidate for the problem, given what you know about the data? 
+<a name="l265"><span class="ln">265  </span></a> 
+<a name="l266"><span class="ln">266  </span></a>**HINT:** 
+<a name="l267"><span class="ln">267  </span></a> 
+<a name="l268"><span class="ln">268  </span></a>Structure your answer in the same format as above^, with 4 parts for each of the three models you pick. Please include references with your answer. <hr class="ls0"><a name="l269"><span class="ln">269  </span></a>#%% md 
+<a name="l270"><span class="ln">270  </span></a>**Answer:** I choose the below three models for this problem 
+<a name="l271"><span class="ln">271  </span></a> 
+<a name="l272"><span class="ln">272  </span></a>*Random Forest* 
+<a name="l273"><span class="ln">273  </span></a>- One of its primary application is in the Finance industry, where it is used to evaluate customers with high credit risk, to detect fraud, and option pricing problems. It is favored because it reduces time spent on complex data management and pre-processing tasks. 
+<a name="l274"><span class="ln">274  </span></a>- Strengths include the ease to determine feature importance, ability to handle both categorical and numerical data. 
+<a name="l275"><span class="ln">275  </span></a>- Training random forests can be computationally expensive and time-consuming. 
+<a name="l276"><span class="ln">276  </span></a>- The dataset is one-hot encoded which resulted in 103 features. Random forests can handle high dimensional data pretty well without overfitting, and they are exceptional in capturing non-linear relationships. 
+<a name="l277"><span class="ln">277  </span></a> 
+<a name="l278"><span class="ln">278  </span></a>References for the above: 
+<a name="l279"><span class="ln">279  </span></a>- https://medium.com/@ricardobgarcia/a-look-into-the-nonlinear-behavior-of-decision-trees-and-random-forests-solving-regression-problems-c19005b4e26a 
+<a name="l280"><span class="ln">280  </span></a>- https://www.ibm.com/think/topics/random-forest 
+<a name="l281"><span class="ln">281  </span></a> 
+<a name="l282"><span class="ln">282  </span></a>*Logistic Regression* 
+<a name="l283"><span class="ln">283  </span></a>- It is widely used in Customer Churn and Lifecycle Prediction. Companies regularly use logistic regression to estimate whether a customer will churn, convert, renew, or respond to an intervention. 
+<a name="l284"><span class="ln">284  </span></a>- It is extremely fast to train and highly scalable to large datasets. 
+<a name="l285"><span class="ln">285  </span></a>- It assumes a linear relationship between the input features and the output variable, which may not always be the case in real-world problems. It can be sensitive to outliers, which can affect the coefficients and predictions 
+<a name="l286"><span class="ln">286  </span></a>- Because of the one-hot encoding, our dataset consists largely of binary features, making it sparse and high-dimensional. Logistic Regression is known to perform exceptionally well on high-dimensional, sparse data and since the data is scaled this algorithm benefits immensely from it. 
+<a name="l287"><span class="ln">287  </span></a> 
+<a name="l288"><span class="ln">288  </span></a>References for the above: 
+<a name="l289"><span class="ln">289  </span></a>- https://aiml.com/what-are-advantages-and-disadvantages-of-logistic-regression/ 
+<a name="l290"><span class="ln">290  </span></a>- https://activewizards.com/blog/5-real-world-examples-of-logistic-regression-application/ 
+<a name="l291"><span class="ln">291  </span></a> 
+<a name="l292"><span class="ln">292  </span></a>*AdaBoost* 
+<a name="l293"><span class="ln">293  </span></a>- Used in computer vision for real-time human face detection in digital cameras and early smartphones via the foundational Viola-Jones Algorithm. 
+<a name="l294"><span class="ln">294  </span></a>- AdaBoost is extremely fast to train and very easy to implement. It works by combining many &quot;weak learners&quot; into one highly accurate &quot;strong learner&quot; with minimal hyperparameter tuning required out of the box. 
+<a name="l295"><span class="ln">295  </span></a>- One of the most significant drawbacks is its sensitivity to noisy data and outliers. Because it assigns higher weights to misclassified points, it can easily overfit by trying to force-correct noisy data rows. 
+<a name="l296"><span class="ln">296  </span></a>-  The census dataset is heavily imbalanced, meaning there are far fewer high earners than low earners. AdaBoost is ideal here because whenever it misclassifies these rare high earners, it automatically increases their weight in the next round, forcing the model to accurately learn their patterns. 
+<a name="l297"><span class="ln">297  </span></a> 
+<a name="l298"><span class="ln">298  </span></a>References for the above: 
+<a name="l299"><span class="ln">299  </span></a>- https://mljourney.com/adaboost-advantages-and-disadvantages/ 
+<a name="l300"><span class="ln">300  </span></a>- https://www.baeldung.com/cs/viola-jones-algorithm <hr class="ls0"><a name="l301"><span class="ln">301  </span></a>#%% md 
+<a name="l302"><span class="ln">302  </span></a>### Implementation - Creating a Training and Predicting Pipeline 
+<a name="l303"><span class="ln">303  </span></a>To properly evaluate the performance of each model you've chosen, it's important that you create a training and predicting pipeline that allows you to quickly and effectively train models using various sizes of training data and perform predictions on the testing data. Your implementation here will be used in the following section. 
+<a name="l304"><span class="ln">304  </span></a>In the code block below, you will need to implement the following: 
+<a name="l305"><span class="ln">305  </span></a> - Import `fbeta_score` and `accuracy_score` from [`sklearn.metrics`](http://scikit-learn.org/stable/modules/classes.html#sklearn-metrics-metrics). 
+<a name="l306"><span class="ln">306  </span></a> - Fit the learner to the sampled training data and record the training time. 
+<a name="l307"><span class="ln">307  </span></a> - Perform predictions on the test data `X_test`, and also on the first 300 training points `X_train[:300]`. 
+<a name="l308"><span class="ln">308  </span></a>   - Record the total prediction time. 
+<a name="l309"><span class="ln">309  </span></a> - Calculate the accuracy score for both the training subset and testing set. 
+<a name="l310"><span class="ln">310  </span></a> - Calculate the F-score for both the training subset and testing set. 
+<a name="l311"><span class="ln">311  </span></a>   - Make sure that you set the `beta` parameter! <hr class="ls0"><a name="l312"><span class="ln">312  </span></a>#%% 
+<a name="l313"><span class="ln">313  </span></a></span><span class="s3"># TODO: Import two metrics from sklearn - fbeta_score and accuracy_score</span>
+<a name="l314"><span class="ln">314  </span></a><span class="s1">from </span><span class="s0">sklearn.metrics </span><span class="s1">import </span><span class="s0">fbeta_score,accuracy_score</span>
+<a name="l315"><span class="ln">315  </span></a>
+<a name="l316"><span class="ln">316  </span></a><span class="s1">def </span><span class="s0">train_predict(learner, sample_size, X_train, y_train, X_test, y_test): </span>
+<a name="l317"><span class="ln">317  </span></a>    <span class="s3">''' 
+<a name="l318"><span class="ln">318  </span></a>    inputs: 
+<a name="l319"><span class="ln">319  </span></a>       - learner: the learning algorithm to be trained and predicted on 
+<a name="l320"><span class="ln">320  </span></a>       - sample_size: the size of samples (number) to be drawn from training set 
+<a name="l321"><span class="ln">321  </span></a>       - X_train: features training set 
+<a name="l322"><span class="ln">322  </span></a>       - y_train: income training set 
+<a name="l323"><span class="ln">323  </span></a>       - X_test: features testing set 
+<a name="l324"><span class="ln">324  </span></a>       - y_test: income testing set 
+<a name="l325"><span class="ln">325  </span></a>    '''</span>
+<a name="l326"><span class="ln">326  </span></a>    
+<a name="l327"><span class="ln">327  </span></a>    <span class="s0">results = {}</span>
+<a name="l328"><span class="ln">328  </span></a>    
+<a name="l329"><span class="ln">329  </span></a>    <span class="s3"># TODO: Fit the learner to the training data using slicing with 'sample_size' using .fit(training_features[:], training_labels[:])</span>
+<a name="l330"><span class="ln">330  </span></a>    <span class="s0">start = time() </span><span class="s3"># Get start time</span>
+<a name="l331"><span class="ln">331  </span></a>    <span class="s0">learner = learner.fit(X_train[:sample_size], y_train[:sample_size])</span>
+<a name="l332"><span class="ln">332  </span></a>    <span class="s0">end = time() </span><span class="s3"># Get end time</span>
+<a name="l333"><span class="ln">333  </span></a>    
+<a name="l334"><span class="ln">334  </span></a>    <span class="s3"># TODO: Calculate the training time</span>
+<a name="l335"><span class="ln">335  </span></a>    <span class="s0">results[</span><span class="s4">'train_time'</span><span class="s0">] = end-start</span>
+<a name="l336"><span class="ln">336  </span></a>        
+<a name="l337"><span class="ln">337  </span></a>    <span class="s3"># TODO: Get the predictions on the test set(X_test),</span>
+<a name="l338"><span class="ln">338  </span></a>    <span class="s3">#       then get predictions on the first 300 training samples(X_train) using .predict()</span>
+<a name="l339"><span class="ln">339  </span></a>    <span class="s0">start = time() </span><span class="s3"># Get start time</span>
+<a name="l340"><span class="ln">340  </span></a>    <span class="s0">predictions_test = learner.predict(X_test)</span>
+<a name="l341"><span class="ln">341  </span></a>    <span class="s0">predictions_train = learner.predict(X_train[:</span><span class="s2">300</span><span class="s0">])</span>
+<a name="l342"><span class="ln">342  </span></a>    <span class="s0">end = time() </span><span class="s3"># Get end time</span>
+<a name="l343"><span class="ln">343  </span></a>    
+<a name="l344"><span class="ln">344  </span></a>    <span class="s3"># TODO: Calculate the total prediction time</span>
+<a name="l345"><span class="ln">345  </span></a>    <span class="s0">results[</span><span class="s4">'pred_time'</span><span class="s0">] = end-start</span>
+<a name="l346"><span class="ln">346  </span></a>            
+<a name="l347"><span class="ln">347  </span></a>    <span class="s3"># TODO: Compute accuracy on the first 300 training samples which is y_train[:300]</span>
+<a name="l348"><span class="ln">348  </span></a>    <span class="s0">results[</span><span class="s4">'acc_train'</span><span class="s0">] = accuracy_score(y_train[:</span><span class="s2">300</span><span class="s0">], predictions_train)</span>
+<a name="l349"><span class="ln">349  </span></a>        
+<a name="l350"><span class="ln">350  </span></a>    <span class="s3"># TODO: Compute accuracy on test set using accuracy_score()</span>
+<a name="l351"><span class="ln">351  </span></a>    <span class="s0">results[</span><span class="s4">'acc_test'</span><span class="s0">] =  accuracy_score(y_test, predictions_test)</span>
+<a name="l352"><span class="ln">352  </span></a>    
+<a name="l353"><span class="ln">353  </span></a>    <span class="s3"># TODO: Compute F-score on the the first 300 training samples using fbeta_score()</span>
+<a name="l354"><span class="ln">354  </span></a>    <span class="s0">results[</span><span class="s4">'f_train'</span><span class="s0">] = fbeta_score(y_train[:</span><span class="s2">300</span><span class="s0">], predictions_train, beta = </span><span class="s2">0.5</span><span class="s0">)</span>
+<a name="l355"><span class="ln">355  </span></a>        
+<a name="l356"><span class="ln">356  </span></a>    <span class="s3"># TODO: Compute F-score on the test set which is y_test</span>
+<a name="l357"><span class="ln">357  </span></a>    <span class="s0">results[</span><span class="s4">'f_test'</span><span class="s0">] = fbeta_score(y_test, predictions_test, beta = </span><span class="s2">0.5</span><span class="s0">)</span>
+<a name="l358"><span class="ln">358  </span></a>       
+<a name="l359"><span class="ln">359  </span></a>    <span class="s3"># Success</span>
+<a name="l360"><span class="ln">360  </span></a>    <span class="s0">print(</span><span class="s4">&quot;{} trained on {} samples.&quot;</span><span class="s0">.format(learner.__class__.__name__, sample_size))</span>
+<a name="l361"><span class="ln">361  </span></a>        
+<a name="l362"><span class="ln">362  </span></a>    <span class="s3"># Return the results</span>
+<a name="l363"><span class="ln">363  </span></a>    <span class="s1">return </span><span class="s0">results</span><hr class="ls0"><a name="l364"><span class="ln">364  </span></a><span class="s0">#%% md 
+<a name="l365"><span class="ln">365  </span></a>### Implementation: Initial Model Evaluation 
+<a name="l366"><span class="ln">366  </span></a>In the code cell, you will need to implement the following: 
+<a name="l367"><span class="ln">367  </span></a>- Import the three supervised learning models you've discussed in the previous section. 
+<a name="l368"><span class="ln">368  </span></a>- Initialize the three models and store them in `clf_A`, `clf_B`, and `clf_C`. 
+<a name="l369"><span class="ln">369  </span></a>  - Use a `random_state` for each model you use, if provided. 
+<a name="l370"><span class="ln">370  </span></a>  - **Note:** Use the default settings for each model — you will tune one specific model in a later section. 
+<a name="l371"><span class="ln">371  </span></a>- Calculate the number of records equal to 1%, 10%, and 100% of the training data. 
+<a name="l372"><span class="ln">372  </span></a>  - Store those values in `samples_1`, `samples_10`, and `samples_100` respectively. 
+<a name="l373"><span class="ln">373  </span></a> 
+<a name="l374"><span class="ln">374  </span></a>**Note:** Depending on which algorithms you chose, the following implementation may take some time to run! <hr class="ls0"><a name="l375"><span class="ln">375  </span></a>#%% 
+<a name="l376"><span class="ln">376  </span></a></span><span class="s3"># TODO: Import the three supervised learning models from sklearn</span>
+<a name="l377"><span class="ln">377  </span></a><span class="s1">from </span><span class="s0">sklearn.linear_model </span><span class="s1">import </span><span class="s0">LogisticRegression</span>
+<a name="l378"><span class="ln">378  </span></a><span class="s1">from </span><span class="s0">sklearn.ensemble </span><span class="s1">import </span><span class="s0">RandomForestClassifier,AdaBoostClassifier</span>
+<a name="l379"><span class="ln">379  </span></a>
+<a name="l380"><span class="ln">380  </span></a><span class="s3"># TODO: Initialize the three models</span>
+<a name="l381"><span class="ln">381  </span></a><span class="s0">clf_A = RandomForestClassifier(random_state=</span><span class="s2">42</span><span class="s0">)</span>
+<a name="l382"><span class="ln">382  </span></a><span class="s0">clf_B = LogisticRegression(random_state=</span><span class="s2">42</span><span class="s0">)</span>
+<a name="l383"><span class="ln">383  </span></a><span class="s0">clf_C = AdaBoostClassifier(random_state=</span><span class="s2">42</span><span class="s0">)</span>
+<a name="l384"><span class="ln">384  </span></a>
+<a name="l385"><span class="ln">385  </span></a><span class="s3"># TODO: Calculate the number of samples for 1%, 10%, and 100% of the training data</span>
+<a name="l386"><span class="ln">386  </span></a><span class="s3"># HINT: samples_100 is the entire training set i.e. len(y_train)</span>
+<a name="l387"><span class="ln">387  </span></a><span class="s3"># HINT: samples_10 is 10% of samples_100 (ensure to set the count of the values to be `int` and not `float`)</span>
+<a name="l388"><span class="ln">388  </span></a><span class="s3"># HINT: samples_1 is 1% of samples_100 (ensure to set the count of the values to be `int` and not `float`)</span>
+<a name="l389"><span class="ln">389  </span></a><span class="s0">samples_100 = len(y_train)</span>
+<a name="l390"><span class="ln">390  </span></a><span class="s0">samples_10 = int(samples_100*</span><span class="s2">0.10</span><span class="s0">)</span>
+<a name="l391"><span class="ln">391  </span></a><span class="s0">samples_1 = int(samples_100*</span><span class="s2">0.01</span><span class="s0">)</span>
+<a name="l392"><span class="ln">392  </span></a>
+<a name="l393"><span class="ln">393  </span></a><span class="s3"># Collect results on the learners</span>
+<a name="l394"><span class="ln">394  </span></a><span class="s0">results = {}</span>
+<a name="l395"><span class="ln">395  </span></a><span class="s1">for </span><span class="s0">clf </span><span class="s1">in </span><span class="s0">[clf_A, clf_B, clf_C]:</span>
+<a name="l396"><span class="ln">396  </span></a>    <span class="s0">clf_name = clf.__class__.__name__</span>
+<a name="l397"><span class="ln">397  </span></a>    <span class="s0">results[clf_name] = {}</span>
+<a name="l398"><span class="ln">398  </span></a>    <span class="s1">for </span><span class="s0">i, samples </span><span class="s1">in </span><span class="s0">enumerate([samples_1, samples_10, samples_100]):</span>
+<a name="l399"><span class="ln">399  </span></a>        <span class="s0">results[clf_name][i] = \</span>
+<a name="l400"><span class="ln">400  </span></a>        <span class="s0">train_predict(clf, samples, X_train, y_train, X_test, y_test)</span>
+<a name="l401"><span class="ln">401  </span></a>
+<a name="l402"><span class="ln">402  </span></a><span class="s3"># Run metrics visualization for the three supervised learning models chosen</span>
+<a name="l403"><span class="ln">403  </span></a><span class="s0">vs.evaluate(results, accuracy, fscore)</span><hr class="ls0"><a name="l404"><span class="ln">404  </span></a><span class="s0">#%% md 
+<a name="l405"><span class="ln">405  </span></a>---- 
+<a name="l406"><span class="ln">406  </span></a>## Improving Results 
+<a name="l407"><span class="ln">407  </span></a>In this final section, you will choose from the three supervised learning models the *best* model to use on the student data. You will then perform a grid search optimization for the model over the entire training set (`X_train` and `y_train`) by tuning at least one parameter to improve upon the untuned model's F-score. <hr class="ls0"><a name="l408"><span class="ln">408  </span></a>#%% md 
+<a name="l409"><span class="ln">409  </span></a>### Question 3 - Choosing the Best Model 
+<a name="l410"><span class="ln">410  </span></a> 
+<a name="l411"><span class="ln">411  </span></a>* Based on the evaluation you performed earlier, in one to two paragraphs, explain to *CharityML* which of the three models you believe to be most appropriate for the task of identifying individuals that make more than $50,000.  
+<a name="l412"><span class="ln">412  </span></a> 
+<a name="l413"><span class="ln">413  </span></a>**HINT:**  
+<a name="l414"><span class="ln">414  </span></a>Look at the graph at the bottom left from the cell above(the visualization created by `vs.evaluate(results, accuracy, fscore)`) and check the F score for the testing set when 100% of the training set is used. Which model has the highest score? Your answer should include discussion of the: 
+<a name="l415"><span class="ln">415  </span></a>* metrics - F score on the testing when 100% of the training data is used,  
+<a name="l416"><span class="ln">416  </span></a>* prediction/training time 
+<a name="l417"><span class="ln">417  </span></a>* the algorithm's suitability for the data. <hr class="ls0"><a name="l418"><span class="ln">418  </span></a>#%% md 
+<a name="l419"><span class="ln">419  </span></a>**Answer:** 
+<a name="l420"><span class="ln">420  </span></a> 
+<a name="l421"><span class="ln">421  </span></a>Based on the performance metrics, AdaBoostClassifier is the most appropriate model for CharityML to identify individuals that make more than 50,000 dollars. When evaluating F score on the testing set using 100% of the training data, this model achieves the highest score, visibly outperforming both the Logistic Regression and Random Forest. 
+<a name="l422"><span class="ln">422  </span></a> 
+<a name="l423"><span class="ln">423  </span></a>I have chosen beta=0.5 to make this metric more weighted on precision, which directly aligns with the CharityML's goal i.e minimizing the false positives to avoid wasting mail budget on individuals who cannot afford to donate. 
+<a name="l424"><span class="ln">424  </span></a> 
+<a name="l425"><span class="ln">425  </span></a>It should also be noticed that Random Forest exhibits overfitting as there is a large gap in the training accuracy and the f-score compared to the testing ones, which makes the AdaBoostClassifier the most robust and reliable model for this problem, demonstrating a superior ability to generalize to unseen test data rather than simply memorizing the training set. 
+<a name="l426"><span class="ln">426  </span></a> 
+<a name="l427"><span class="ln">427  </span></a>In terms of training time, the AdaBoostClassifier is second best when compared to the three models, which is only a slight increase over the training time of Logistic Regression, while prediction time is also less at nearly 0.1s for 100% training set size. <hr class="ls0"><a name="l428"><span class="ln">428  </span></a>#%% md 
+<a name="l429"><span class="ln">429  </span></a>### Question 4 - Describing the Model in Layman's Terms 
+<a name="l430"><span class="ln">430  </span></a> 
+<a name="l431"><span class="ln">431  </span></a>* In one to two paragraphs, explain to *CharityML*, in layman's terms, how the final model chosen is supposed to work. Be sure that you are describing the major qualities of the model, such as how the model is trained and how the model makes a prediction. Avoid using advanced mathematical jargon, such as describing equations. 
+<a name="l432"><span class="ln">432  </span></a> 
+<a name="l433"><span class="ln">433  </span></a>**HINT:** 
+<a name="l434"><span class="ln">434  </span></a> 
+<a name="l435"><span class="ln">435  </span></a>When explaining your model, if using external resources please include all citations. <hr class="ls0"><a name="l436"><span class="ln">436  </span></a>#%% md 
+<a name="l437"><span class="ln">437  </span></a>**Answer:** 
+<a name="l438"><span class="ln">438  </span></a> 
+<a name="l439"><span class="ln">439  </span></a>Imagine you are looking to hire a bunch of experts to evaluate potential donors for CharityML, but then instead of hiring experts, you decide to hire a team of simple assistants with common sense. We train this team sequentially meaning one after another. The first assistant looks at the entire list of citizens and makes a rough guess based on a single feature, for example, &quot;If a person has a college degree, they probably make more than 50,000 dollars&quot;. This may get some things right, but not all people who graduate would be earning more than 50,000 dollars. 
+<a name="l440"><span class="ln">440  </span></a> 
+<a name="l441"><span class="ln">441  </span></a>This is where AdaBoost's importance comes into the play. Before the second assistant is allowed to look into the data, we highlight all the mistakes made by the first assistant, making those specific rows more important. The second assistant is then told to focus on all the mistakes made by the first assistant, the second assistant may guess like &quot;If this person has a high capital gain, they are a donor&quot;. We repeat this process multiple times, with each new assistant learning from the mistakes of the previous ones. When it is finally the time to make a prediction on a new individual, the entire team votes. However not all votes are equal, assistants who were highly accurate will have a bigger vote than the assistant who were less accurate. By combining all of their weighted votes together, the team is able to accurately decide which individuals are high earners, cleanly identifying the best potential donors for CharityML. <hr class="ls0"><a name="l442"><span class="ln">442  </span></a>#%% md 
+<a name="l443"><span class="ln">443  </span></a>### Implementation: Model Tuning 
+<a name="l444"><span class="ln">444  </span></a>Fine tune the chosen model. Use grid search (`GridSearchCV`) with at least one important parameter tuned with at least 3 different values. You will need to use the entire training set for this. In the code cell below, you will need to implement the following: 
+<a name="l445"><span class="ln">445  </span></a>- Import [`sklearn.grid_search.GridSearchCV`](http://scikit-learn.org/0.17/modules/generated/sklearn.grid_search.GridSearchCV.html) and [`sklearn.metrics.make_scorer`](http://scikit-learn.org/stable/modules/generated/sklearn.metrics.make_scorer.html). 
+<a name="l446"><span class="ln">446  </span></a>- Initialize the classifier you've chosen and store it in `clf`. 
+<a name="l447"><span class="ln">447  </span></a> - Set a `random_state` if one is available to the same state you set before. 
+<a name="l448"><span class="ln">448  </span></a>- Create a dictionary of parameters you wish to tune for the chosen model. 
+<a name="l449"><span class="ln">449  </span></a> - Example: `parameters = {'parameter' : [list of values]}`. 
+<a name="l450"><span class="ln">450  </span></a> - **Note:** Avoid tuning the `max_features` parameter of your learner if that parameter is available! 
+<a name="l451"><span class="ln">451  </span></a>- Use `make_scorer` to create an `fbeta_score` scoring object (with $\beta = 0.5$). 
+<a name="l452"><span class="ln">452  </span></a>- Perform grid search on the classifier `clf` using the `scorer`, and store it in `grid_obj`. 
+<a name="l453"><span class="ln">453  </span></a>- Fit the grid search object to the training data (`X_train`, `y_train`), and store it in `grid_fit`. 
+<a name="l454"><span class="ln">454  </span></a> 
+<a name="l455"><span class="ln">455  </span></a>**Note:** Depending on the algorithm chosen and the parameter list, the following implementation may take some time to run! <hr class="ls0"><a name="l456"><span class="ln">456  </span></a>#%% 
+<a name="l457"><span class="ln">457  </span></a></span><span class="s3"># TODO: Import 'GridSearchCV', 'make_scorer', and any other necessary libraries</span>
+<a name="l458"><span class="ln">458  </span></a><span class="s1">from </span><span class="s0">sklearn.model_selection </span><span class="s1">import </span><span class="s0">GridSearchCV</span>
+<a name="l459"><span class="ln">459  </span></a><span class="s1">from </span><span class="s0">sklearn.metrics </span><span class="s1">import </span><span class="s0">make_scorer</span>
+<a name="l460"><span class="ln">460  </span></a><span class="s3"># TODO: Initialize the classifier</span>
+<a name="l461"><span class="ln">461  </span></a><span class="s0">clf = AdaBoostClassifier(algorithm=</span><span class="s4">'SAMME'</span><span class="s0">,random_state=</span><span class="s2">42</span><span class="s0">)</span>
+<a name="l462"><span class="ln">462  </span></a>
+<a name="l463"><span class="ln">463  </span></a><span class="s3"># TODO: Create the parameters list you wish to tune, using a dictionary if needed.</span>
+<a name="l464"><span class="ln">464  </span></a><span class="s3"># HINT: parameters = {'parameter_1': [value1, value2], 'parameter_2': [value1, value2]}</span>
+<a name="l465"><span class="ln">465  </span></a><span class="s0">parameters = {</span><span class="s4">'n_estimators'</span><span class="s0">:[</span><span class="s2">50</span><span class="s0">,</span><span class="s2">100</span><span class="s0">,</span><span class="s2">200</span><span class="s0">,</span><span class="s2">500</span><span class="s0">],</span>
+<a name="l466"><span class="ln">466  </span></a>              <span class="s4">'learning_rate'</span><span class="s0">: [</span><span class="s2">0.01</span><span class="s0">,</span><span class="s2">0.1</span><span class="s0">,</span><span class="s2">0.5</span><span class="s0">,</span><span class="s2">1.0</span><span class="s0">],</span>
+<a name="l467"><span class="ln">467  </span></a>              <span class="s0">}</span>
+<a name="l468"><span class="ln">468  </span></a>
+<a name="l469"><span class="ln">469  </span></a><span class="s3"># TODO: Make an fbeta_score scoring object using make_scorer()</span>
+<a name="l470"><span class="ln">470  </span></a><span class="s0">scorer = make_scorer(fbeta_score,beta=</span><span class="s2">0.5</span><span class="s0">)</span>
+<a name="l471"><span class="ln">471  </span></a>
+<a name="l472"><span class="ln">472  </span></a><span class="s3"># TODO: Perform grid search on the classifier using 'scorer' as the scoring method using GridSearchCV()</span>
+<a name="l473"><span class="ln">473  </span></a><span class="s0">grid_obj = GridSearchCV(estimator=clf,param_grid=parameters,scoring=scorer,cv=</span><span class="s2">5</span><span class="s0">)</span>
+<a name="l474"><span class="ln">474  </span></a>
+<a name="l475"><span class="ln">475  </span></a><span class="s3"># TODO: Fit the grid search object to the training data and find the optimal parameters using fit()</span>
+<a name="l476"><span class="ln">476  </span></a><span class="s0">grid_fit = grid_obj.fit(X_train,y_train)</span>
+<a name="l477"><span class="ln">477  </span></a>
+<a name="l478"><span class="ln">478  </span></a><span class="s3"># Get the estimator</span>
+<a name="l479"><span class="ln">479  </span></a><span class="s0">best_clf = grid_fit.best_estimator_</span>
+<a name="l480"><span class="ln">480  </span></a>
+<a name="l481"><span class="ln">481  </span></a><span class="s3"># Make predictions using the unoptimized and model</span>
+<a name="l482"><span class="ln">482  </span></a><span class="s0">predictions = (clf.fit(X_train, y_train)).predict(X_test)</span>
+<a name="l483"><span class="ln">483  </span></a><span class="s0">best_predictions = best_clf.predict(X_test)</span>
+<a name="l484"><span class="ln">484  </span></a>
+<a name="l485"><span class="ln">485  </span></a><span class="s3"># Report the before-and-afterscores</span>
+<a name="l486"><span class="ln">486  </span></a><span class="s0">print(</span><span class="s4">&quot;Unoptimized model</span><span class="s5">\n</span><span class="s4">------&quot;</span><span class="s0">)</span>
+<a name="l487"><span class="ln">487  </span></a><span class="s0">print(</span><span class="s4">&quot;Accuracy score on testing data: {:.4f}&quot;</span><span class="s0">.format(accuracy_score(y_test, predictions)))</span>
+<a name="l488"><span class="ln">488  </span></a><span class="s0">print(</span><span class="s4">&quot;F-score on testing data: {:.4f}&quot;</span><span class="s0">.format(fbeta_score(y_test, predictions, beta = </span><span class="s2">0.5</span><span class="s0">)))</span>
+<a name="l489"><span class="ln">489  </span></a><span class="s0">print(</span><span class="s4">&quot;</span><span class="s5">\n</span><span class="s4">Optimized Model</span><span class="s5">\n</span><span class="s4">------&quot;</span><span class="s0">)</span>
+<a name="l490"><span class="ln">490  </span></a><span class="s0">print(</span><span class="s4">&quot;Final accuracy score on the testing data: {:.4f}&quot;</span><span class="s0">.format(accuracy_score(y_test, best_predictions)))</span>
+<a name="l491"><span class="ln">491  </span></a><span class="s0">print(</span><span class="s4">&quot;Final F-score on the testing data: {:.4f}&quot;</span><span class="s0">.format(fbeta_score(y_test, best_predictions, beta = </span><span class="s2">0.5</span><span class="s0">)))</span><hr class="ls0"><a name="l492"><span class="ln">492  </span></a><span class="s0">#%% 
+<a name="l493"><span class="ln">493  </span></a>grid_fit.best_params_</span><hr class="ls0"><a name="l494"><span class="ln">494  </span></a><span class="s0">#%% md 
+<a name="l495"><span class="ln">495  </span></a>### Question 5 - Final Model Evaluation 
+<a name="l496"><span class="ln">496  </span></a> 
+<a name="l497"><span class="ln">497  </span></a>* What is your optimized model's accuracy and F-score on the testing data?  
+<a name="l498"><span class="ln">498  </span></a>* Are these scores better or worse than the unoptimized model?  
+<a name="l499"><span class="ln">499  </span></a>* How do the results from your optimized model compare to the naive predictor benchmarks you found earlier in **Question 1**?   
+<a name="l500"><span class="ln">500  </span></a> 
+<a name="l501"><span class="ln">501  </span></a>**Note:** Fill in the table below with your results, and then provide discussion in the **Answer** box. <hr class="ls0"><a name="l502"><span class="ln">502  </span></a>#%% md 
+<a name="l503"><span class="ln">503  </span></a>#### Results: 
+<a name="l504"><span class="ln">504  </span></a> 
+<a name="l505"><span class="ln">505  </span></a>|     Metric     | Unoptimized Model | Optimized Model | 
+<a name="l506"><span class="ln">506  </span></a>| :------------: |:-----------------:|:---------------:| 
+<a name="l507"><span class="ln">507  </span></a>| Accuracy Score |      0.8483       |     0.8534      | 
+<a name="l508"><span class="ln">508  </span></a>| F-score        |      0.7029       |     0.7175      | 
+<a name="l509"><span class="ln">509  </span></a> <hr class="ls0"><a name="l510"><span class="ln">510  </span></a>#%% md 
+<a name="l511"><span class="ln">511  </span></a>**Answer:** 
+<a name="l512"><span class="ln">512  </span></a> 
+<a name="l513"><span class="ln">513  </span></a>The optimized model achieves a final Accuracy score of 0.8534 and an F-score of 0.7175 on the testing data. When compared to the unoptimized model, these scores are clear improvements. Through hyperparameter tuning via GridSearchCV, the accuracy increased by 0.51% (from 0.8483 to 0.8534) and the F-score rose by 1.46% (from 0.7029 to 0.7175). 
+<a name="l514"><span class="ln">514  </span></a> 
+<a name="l515"><span class="ln">515  </span></a>The best parameters that were found by GridSearch were {'learning_rate': 0.5, 'n_estimators': 500}. I would say we are at quite the sweet spot for now, if we would increase the n_estimators further it would start overfitting. 
+<a name="l516"><span class="ln">516  </span></a> 
+<a name="l517"><span class="ln">517  </span></a>More importantly, the results from the optimized model completely crush the naive predictor benchmarks from Question 1 which were Naive Predictor: [Accuracy score: 0.2478, F-score: 0.2917]. <hr class="ls0"><a name="l518"><span class="ln">518  </span></a>#%% md 
+<a name="l519"><span class="ln">519  </span></a>---- 
+<a name="l520"><span class="ln">520  </span></a>## Feature Importance 
+<a name="l521"><span class="ln">521  </span></a> 
+<a name="l522"><span class="ln">522  </span></a>An important task when performing supervised learning on a dataset like the census data we study here is determining which features provide the most predictive power. By focusing on the relationship between only a few crucial features and the target label we simplify our understanding of the phenomenon, which is most always a useful thing to do. In the case of this project, that means we wish to identify a small number of features that most strongly predict whether an individual makes at most or more than $50,000. 
+<a name="l523"><span class="ln">523  </span></a> 
+<a name="l524"><span class="ln">524  </span></a>Choose a scikit-learn classifier (e.g., adaboost, random forests) that has a `feature_importance_` attribute, which is a function that ranks the importance of features according to the chosen classifier.  In the next python cell fit this classifier to training set and use this attribute to determine the top 5 most important features for the census dataset. <hr class="ls0"><a name="l525"><span class="ln">525  </span></a>#%% md 
+<a name="l526"><span class="ln">526  </span></a>### Question 6 - Feature Relevance Observation 
+<a name="l527"><span class="ln">527  </span></a>When **Exploring the Data**, it was shown there are thirteen available features for each individual on record in the census data. Of these thirteen records, which five features do you believe to be most important for prediction, and in what order would you rank them and why? <hr class="ls0"><a name="l528"><span class="ln">528  </span></a>#%% md 
+<a name="l529"><span class="ln">529  </span></a>**Answer:** 
+<a name="l530"><span class="ln">530  </span></a> 
+<a name="l531"><span class="ln">531  </span></a>- Capital-gain: This measures profit from investments. Individuals who have the extra capital to invest in stocks or real estate are statistically highly likely to already be earning a high income bracket. 
+<a name="l532"><span class="ln">532  </span></a> 
+<a name="l533"><span class="ln">533  </span></a>- Age: Earning potential usually scale with career experience. Therefore, a higher age generally means an individual is further along in their career, making it more likely that they earn a high income. 
+<a name="l534"><span class="ln">534  </span></a> 
+<a name="l535"><span class="ln">535  </span></a>- Education-num: This tells about total number of years that you have spent in education. Generally higher levels of completed education  strongly correlate with the higher-paying career opportunities. 
+<a name="l536"><span class="ln">536  </span></a> 
+<a name="l537"><span class="ln">537  </span></a>- Occupation: The specific industry a person works in establishes a clear baseline floor and ceiling for their expected salary. For example a IT professional would earn more than an Electrician. 
+<a name="l538"><span class="ln">538  </span></a> 
+<a name="l539"><span class="ln">539  </span></a>- Hours-per-week: Annual income is heavily tied to the volume of work. An individual working full-time or overtime will naturally accumulate significantly more annual wealth than someone working part-time hours. <hr class="ls0"><a name="l540"><span class="ln">540  </span></a>#%% md 
+<a name="l541"><span class="ln">541  </span></a>### Implementation - Extracting Feature Importance 
+<a name="l542"><span class="ln">542  </span></a>Choose a `scikit-learn` supervised learning algorithm that has a `feature_importance_` attribute availble for it. This attribute is a function that ranks the importance of each feature when making predictions based on the chosen algorithm. 
+<a name="l543"><span class="ln">543  </span></a> 
+<a name="l544"><span class="ln">544  </span></a>In the code cell below, you will need to implement the following: 
+<a name="l545"><span class="ln">545  </span></a> - Import a supervised learning model from sklearn if it is different from the three used earlier. 
+<a name="l546"><span class="ln">546  </span></a> - Train the supervised model on the entire training set. 
+<a name="l547"><span class="ln">547  </span></a> - Extract the feature importances using `.feature_importances_`. <hr class="ls0"><a name="l548"><span class="ln">548  </span></a>#%% 
+<a name="l549"><span class="ln">549  </span></a></span><span class="s3"># TODO: Import a supervised learning model that has 'feature_importances_'</span>
+<a name="l550"><span class="ln">550  </span></a><span class="s1">from </span><span class="s0">sklearn.ensemble </span><span class="s1">import </span><span class="s0">AdaBoostClassifier</span>
+<a name="l551"><span class="ln">551  </span></a>
+<a name="l552"><span class="ln">552  </span></a><span class="s3"># TODO: Train the supervised model on the training set using .fit(X_train, y_train)</span>
+<a name="l553"><span class="ln">553  </span></a><span class="s0">model = AdaBoostClassifier(learning_rate=</span><span class="s2">0.5</span><span class="s0">, n_estimators=</span><span class="s2">500</span><span class="s0">, algorithm=</span><span class="s4">'SAMME'</span><span class="s0">, random_state=</span><span class="s2">42</span><span class="s0">)</span>
+<a name="l554"><span class="ln">554  </span></a><span class="s0">model.fit(X_train, y_train)</span>
+<a name="l555"><span class="ln">555  </span></a>
+<a name="l556"><span class="ln">556  </span></a><span class="s3"># TODO: Extract the feature importances using .feature_importances_ </span>
+<a name="l557"><span class="ln">557  </span></a><span class="s0">importances = model.feature_importances_</span>
+<a name="l558"><span class="ln">558  </span></a>
+<a name="l559"><span class="ln">559  </span></a><span class="s3"># Plot</span>
+<a name="l560"><span class="ln">560  </span></a><span class="s0">vs.feature_plot(importances, X_train, y_train)</span><hr class="ls0"><a name="l561"><span class="ln">561  </span></a><span class="s0">#%% md 
+<a name="l562"><span class="ln">562  </span></a>### Question 7 - Extracting Feature Importance 
+<a name="l563"><span class="ln">563  </span></a> 
+<a name="l564"><span class="ln">564  </span></a>Observe the visualization created above which displays the five most relevant features for predicting if an individual makes at most or above $50,000.   
+<a name="l565"><span class="ln">565  </span></a>* How do these five features compare to the five features you discussed in **Question 6**? 
+<a name="l566"><span class="ln">566  </span></a>* If you were close to the same answer, how does this visualization confirm your thoughts?  
+<a name="l567"><span class="ln">567  </span></a>* If you were not close, why do you think these features are more relevant? <hr class="ls0"><a name="l568"><span class="ln">568  </span></a>#%% md 
+<a name="l569"><span class="ln">569  </span></a>**Answer:** 
+<a name="l570"><span class="ln">570  </span></a> 
+<a name="l571"><span class="ln">571  </span></a>My discussion in Question 6 was quite accurate, predicting three out of five most important features correctly i.e `capital-gain`, `age` and `education-num`. The remaining two features that i discussed were not picked by AdaBoost. In their place AdaBoost prioritized `capital-loss` and `marital-status_Married-civ-spouse`. 
+<a name="l572"><span class="ln">572  </span></a> 
+<a name="l573"><span class="ln">573  </span></a>The visualization strongly confirms my thoughts regarding investment prosperity, career maturity, and formal training. `capital-gain` is overwhelmingly the single most predictive individual feature, validating my hypothesis that active investment profits imply a high baseline income. Furthermore, age and education-num hold significant, nearly equal weights, confirming that career longevity and years of formal education heavily dictate earning thresholds. 
+<a name="l574"><span class="ln">574  </span></a> 
+<a name="l575"><span class="ln">575  </span></a>For the two missed features, `capital-loss` is highly relevant because even losing money on stocks implies you have the extra wealth to invest in the first place. Meanwhile, `marital-status_Married-civ-spouse` acts as a strong indicator of household stability and dual incomes, which predicts a higher salary much more reliably than a single row of occupation text. <hr class="ls0"><a name="l576"><span class="ln">576  </span></a>#%% md 
+<a name="l577"><span class="ln">577  </span></a>### Feature Selection 
+<a name="l578"><span class="ln">578  </span></a>How does a model perform if we only use a subset of all the available features in the data? With less features required to train, the expectation is that training and prediction time is much lower — at the cost of performance metrics. From the visualization above, we see that the top five most important features contribute more than half of the importance of **all** features present in the data. This hints that we can attempt to *reduce the feature space* and simplify the information required for the model to learn. The code cell below will use the same optimized model you found earlier, and train it on the same training set *with only the top five important features*.  <hr class="ls0"><a name="l579"><span class="ln">579  </span></a>#%% 
+<a name="l580"><span class="ln">580  </span></a></span><span class="s3"># Import functionality for cloning a model</span>
+<a name="l581"><span class="ln">581  </span></a><span class="s1">from </span><span class="s0">sklearn.base </span><span class="s1">import </span><span class="s0">clone</span>
+<a name="l582"><span class="ln">582  </span></a>
+<a name="l583"><span class="ln">583  </span></a><span class="s3"># Reduce the feature space</span>
+<a name="l584"><span class="ln">584  </span></a><span class="s0">X_train_reduced = X_train[X_train.columns.values[(np.argsort(importances)[::-</span><span class="s2">1</span><span class="s0">])[:</span><span class="s2">5</span><span class="s0">]]]</span>
+<a name="l585"><span class="ln">585  </span></a><span class="s0">X_test_reduced = X_test[X_test.columns.values[(np.argsort(importances)[::-</span><span class="s2">1</span><span class="s0">])[:</span><span class="s2">5</span><span class="s0">]]]</span>
+<a name="l586"><span class="ln">586  </span></a>
+<a name="l587"><span class="ln">587  </span></a><span class="s3"># Train on the &quot;best&quot; model found from grid search earlier</span>
+<a name="l588"><span class="ln">588  </span></a><span class="s0">clf = (clone(best_clf)).fit(X_train_reduced, y_train)</span>
+<a name="l589"><span class="ln">589  </span></a>
+<a name="l590"><span class="ln">590  </span></a><span class="s3"># Make new predictions</span>
+<a name="l591"><span class="ln">591  </span></a><span class="s0">reduced_predictions = clf.predict(X_test_reduced)</span>
+<a name="l592"><span class="ln">592  </span></a>
+<a name="l593"><span class="ln">593  </span></a><span class="s3"># Report scores from the final model using both versions of data</span>
+<a name="l594"><span class="ln">594  </span></a><span class="s0">print(</span><span class="s4">&quot;Final Model trained on full data</span><span class="s5">\n</span><span class="s4">------&quot;</span><span class="s0">)</span>
+<a name="l595"><span class="ln">595  </span></a><span class="s0">print(</span><span class="s4">&quot;Accuracy on testing data: {:.4f}&quot;</span><span class="s0">.format(accuracy_score(y_test, best_predictions)))</span>
+<a name="l596"><span class="ln">596  </span></a><span class="s0">print(</span><span class="s4">&quot;F-score on testing data: {:.4f}&quot;</span><span class="s0">.format(fbeta_score(y_test, best_predictions, beta = </span><span class="s2">0.5</span><span class="s0">)))</span>
+<a name="l597"><span class="ln">597  </span></a><span class="s0">print(</span><span class="s4">&quot;</span><span class="s5">\n</span><span class="s4">Final Model trained on reduced data</span><span class="s5">\n</span><span class="s4">------&quot;</span><span class="s0">)</span>
+<a name="l598"><span class="ln">598  </span></a><span class="s0">print(</span><span class="s4">&quot;Accuracy on testing data: {:.4f}&quot;</span><span class="s0">.format(accuracy_score(y_test, reduced_predictions)))</span>
+<a name="l599"><span class="ln">599  </span></a><span class="s0">print(</span><span class="s4">&quot;F-score on testing data: {:.4f}&quot;</span><span class="s0">.format(fbeta_score(y_test, reduced_predictions, beta = </span><span class="s2">0.5</span><span class="s0">)))</span><hr class="ls0"><a name="l600"><span class="ln">600  </span></a><span class="s0">#%% md 
+<a name="l601"><span class="ln">601  </span></a>### Question 8 - Effects of Feature Selection 
+<a name="l602"><span class="ln">602  </span></a> 
+<a name="l603"><span class="ln">603  </span></a>* How does the final model's F-score and accuracy score on the reduced data using only five features compare to those same scores when all features are used? 
+<a name="l604"><span class="ln">604  </span></a>* If training time was a factor, would you consider using the reduced data as your training set? <hr class="ls0"><a name="l605"><span class="ln">605  </span></a>#%% md 
+<a name="l606"><span class="ln">606  </span></a>**Answer:** 
+<a name="l607"><span class="ln">607  </span></a> 
+<a name="l608"><span class="ln">608  </span></a>The final model trained on the reduced data performed remarkably well compared to the model trained on the full dataset. Despite throwing away 98 out of 103 features, the accuracy score only decreased by a tiny 0.70%, and the precision-focused F-score only dropped by 1.34%. This minor decline confirms that the top five features contain the vast majority of the predictive information needed to identify high earners. 
+<a name="l609"><span class="ln">609  </span></a> 
+<a name="l610"><span class="ln">610  </span></a>If training time was a critical factor, I would absolutely consider using the reduced data as the training set. In a real-world business environment, training a complex ensemble model like AdaBoost with 500 estimators on over a hundred features can be incredibly slow and computationally expensive if scaled to millions of rows. Since the performance drop is negligible, the massive savings in training time, memory usage, and server computation costs make the reduced model an exceptionally efficient and practical choice for CharityML. <hr class="ls0"><a name="l611"><span class="ln">611  </span></a>#%% md 
+<a name="l612"><span class="ln">612  </span></a>&gt; **Note**: Once you have completed all of the code implementations and successfully answered each question above, you may finalize your work by exporting the iPython Notebook as an HTML document. You can do this by using the menu above and navigating to   
+<a name="l613"><span class="ln">613  </span></a>**File -&gt; Download as -&gt; HTML (.html)**. Include the finished document along with this notebook as your submission.</span></pre>
+</body>
+</html>
